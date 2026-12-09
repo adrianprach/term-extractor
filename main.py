@@ -6,6 +6,7 @@ from collections import Counter
 nltk.download("punkt")
 nltk.download("wordnet")
 nltk.download("stopwords")
+nltk.download("averaged_perceptron_tagger")
 
 root = etree.parse("news.xml").getroot()
 
@@ -33,14 +34,20 @@ def lemmatize_token(text_list):
     return list(filter(lambda l: len(l) > 1, result))
 
 
+def process_pos_nn(tokenized):
+    tags = nltk.pos_tag(tokenized)
+    return [x[0] for x in list(filter(lambda t: t[1] == "NN", tags))]
+
+
 def count_freq_tokens():
     article = dict()
     news = [x for x in root.iter() if x.tag == "news"]
     for element in news:
         head, text = element[0].text, element[1].text
-        tokenized = tokenize_word(text)
+        tokenized = process_pos_nn(tokenize_word(text))
+
         lemmatized = lemmatize_token(tokenized)
-        article[head] = Counter(tokenized).most_common(100)
+        # article[head] = Counter(tokenized).most_common(100)
         article[head] = Counter(lemmatized).most_common()
 
     for art, tok_freq in article.items():
