@@ -4,27 +4,38 @@ from lxml import etree
 from collections import Counter
 
 nltk.download("punkt")
-nltk.download('wordnet')
-nltk.download('stopwords')
+nltk.download("wordnet")
+nltk.download("stopwords")
 
 root = etree.parse("news.xml").getroot()
 
-stopwords = nltk.corpus.stopwords.words('english')
+stopwords = nltk.corpus.stopwords.words("english")
 lem = nltk.stem.WordNetLemmatizer()
 
 
 def tokenize_word(text):
     attempt = nltk.tokenize.word_tokenize(text.lower().strip())
-    attempt = list(filter(lambda i: not i.startswith("'") and i not in stopwords and i not in string.punctuation, attempt))
+    attempt = list(
+        filter(
+            lambda i: (
+                not i.startswith("'")
+                and i not in stopwords
+                and i not in string.punctuation
+            ),
+            attempt,
+        )
+    )
     return attempt
+
 
 def lemmatize_token(text_list):
     result = [lem.lemmatize(x) for x in text_list]
     return list(filter(lambda l: len(l) > 1, result))
 
+
 def count_freq_tokens():
     article = dict()
-    news = [x for x in root.iter() if x.tag == 'news']
+    news = [x for x in root.iter() if x.tag == "news"]
     for element in news:
         head, text = element[0].text, element[1].text
         tokenized = tokenize_word(text)
@@ -37,6 +48,7 @@ def count_freq_tokens():
         repeated_tokens = sorted(tok_freq, key=lambda i: (i[1], i[0]), reverse=True)[:5]
         print(" ".join(f"{x[0]}" for x in repeated_tokens))
         print()
+
 
 if __name__ == "__main__":
     count_freq_tokens()
