@@ -1,18 +1,36 @@
 import nltk
+import string
 from lxml import etree
 from collections import Counter
 
 nltk.download("punkt")
+nltk.download('wordnet')
+nltk.download('stopwords')
+
 root = etree.parse("news.xml").getroot()
 
+stopwords = nltk.corpus.stopwords.words('english')
+lem = nltk.stem.WordNetLemmatizer()
+
+
+def tokenize_word(text):
+    attempt = nltk.tokenize.word_tokenize(text.lower().strip())
+    attempt = list(filter(lambda i: not i.startswith("'") and i not in stopwords and i not in string.punctuation, attempt))
+    return attempt
+
+def lemmatize_token(text_list):
+    result = [lem.lemmatize(x) for x in text_list]
+    return list(filter(lambda l: len(l) > 1, result))
 
 def count_freq_tokens():
     article = dict()
     news = [x for x in root.iter() if x.tag == 'news']
     for element in news:
         head, text = element[0].text, element[1].text
-        result = nltk.tokenize.word_tokenize(text.lower().strip())
-        article[head] = Counter(result).most_common(100)
+        tokenized = tokenize_word(text)
+        lemmatized = lemmatize_token(tokenized)
+        article[head] = Counter(tokenized).most_common(100)
+        article[head] = Counter(lemmatized).most_common()
 
     for art, tok_freq in article.items():
         print(art)
