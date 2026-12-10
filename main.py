@@ -2,6 +2,7 @@ import nltk
 import string
 from lxml import etree
 from collections import Counter
+from sklearn.feature_extraction.text import TfidfVectorizer
 
 nltk.download("punkt")
 nltk.download("wordnet")
@@ -12,6 +13,9 @@ root = etree.parse("news.xml").getroot()
 
 stopwords = nltk.corpus.stopwords.words("english")
 lem = nltk.stem.WordNetLemmatizer()
+vectorizer = TfidfVectorizer(
+    input="content", lowercase=True, ngram_range=(1, 1), min_df=0.1, max_df=0.6
+)
 
 
 def tokenize_word(text):
@@ -40,21 +44,28 @@ def process_pos_nn(tokenized):
 
 
 def count_freq_tokens():
-    article = dict()
+    articles = []
     news = [x for x in root.iter() if x.tag == "news"]
     for element in news:
         head, text = element[0].text, element[1].text
         tokenized = process_pos_nn(tokenize_word(text))
-
         lemmatized = lemmatize_token(tokenized)
-        # article[head] = Counter(tokenized).most_common(100)
-        article[head] = Counter(lemmatized).most_common()
+        articles.append(
+            {
+                "title": head,
+                "text": text,
+                "tokenized": tokenized,
+                "lemmatized": Counter(lemmatized).most_common(),
+            }
+        )
 
-    for art, tok_freq in article.items():
-        print(art)
-        repeated_tokens = sorted(tok_freq, key=lambda i: (i[1], i[0]), reverse=True)[:5]
+    for item in articles:
+        repeated_tokens = sorted(
+            item["lemmatized"], key=lambda i: (i[1], i[0]), reverse=True
+        )[:5]
+        print(item["title"])
         print(" ".join(f"{x[0]}" for x in repeated_tokens))
-        print()
+        print(repeated_tokens)
 
 
 if __name__ == "__main__":
