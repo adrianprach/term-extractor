@@ -13,6 +13,9 @@ root = etree.parse("news.xml").getroot()
 
 stopwords = nltk.corpus.stopwords.words("english")
 lem = nltk.stem.WordNetLemmatizer()
+vectorizer = TfidfVectorizer(
+    input="content", lowercase=True, ngram_range=(1, 1), min_df=0.1, max_df=0.6
+)
 
 
 def tokenize_word(text):
@@ -36,8 +39,7 @@ def lemmatize_token(text_list):
 
 
 def process_pos_nn(tokenized):
-    tags = nltk.pos_tag(tokenized)
-    return [x[0] for x in list(filter(lambda t: t[1] in ["NN"], tags))]
+    return [w for w in tokenized if nltk.pos_tag([w])[0][1] == "NN"]
 
 
 def count_freq_tokens():
@@ -57,26 +59,19 @@ def count_freq_tokens():
                 "lemmatized_common": Counter(lemmatized).most_common(),
             }
         )
-    vectorizer = TfidfVectorizer(
-        input="content", lowercase=True, ngram_range=(1, 1), min_df=0.1, max_df=0.6
-    )
+
     content = list(" ".join(ele["lemmatized"]) for ele in articles)
     matrix = vectorizer.fit_transform(content)
     terms = vectorizer.get_feature_names_out()
 
     for index, item in enumerate(articles):
-        repeated_tokens = sorted(
-            item["lemmatized_common"], key=lambda i: (i[1], i[0]), reverse=True
-        )[:5]
-        print(f'{item["title"]}:')
-        # print(" ".join(f"{x[0]}" for x in repeated_tokens))
+        print(f"{item['title']}:")
         doc = matrix[index].toarray()
         scores = [
             (doc[j][k], terms[k]) for j in range(len(doc)) for k in range(len(doc[j]))
         ]
-        scores = sorted(scores, key=lambda tup: (-tup[0], tup[1]))
+        scores = sorted(scores, reverse=True, key=lambda tup: (tup[0], tup[1]))
         print(" ".join(f"{tup[1]}" for tup in scores[:5]))
-        # print(" ".join(f"{tup[1]} ({tup[0]:.2f})" for tup in scores[:15]))
         print("")
 
 
